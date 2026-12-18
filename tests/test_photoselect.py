@@ -117,6 +117,40 @@ class ReviewTests(unittest.TestCase):
         s.act("skip")
         self.assertIsNone(s.current)
 
+    @patch("photoselect.session.WINDOWS", True)
+    def test_windows_handle_and_path_metadata_differ(self):
+        source = self.image()
+        s = Session(self.root)
+        fstat = os.fstat
+
+        def handle_stat(fd):
+            fields = list(fstat(fd))
+            fields[1] = 0  # Handle file ID differs from the path's file ID.
+            return os.stat_result(fields)
+
+        with patch("photoselect.session.os.fstat", handle_stat):
+            s.act("select")
+            copy = self.dest / source.name
+            self.assertEqual(copy.read_bytes(), source.read_bytes())
+            s.act("undo")
+            self.assertFalse(copy.exists())
+            self.assertEqual(s.current, source)
+
+    def test_source_modified_while_copying(self):
+        source = self.image()
+        s = Session(self.root)
+
+        def modify(original, output, size):
+            output.write(original.read())
+            with source.open("ab") as writer:
+                writer.write(b"changed")
+
+        with patch("photoselect.session.shutil.copyfileobj", modify):
+            with self.assertRaisesRegex(OSError, "Source changed"):
+                s.act("select")
+        self.assertEqual(s.revision, 0)
+        self.assertFalse((self.dest / source.name).exists())
+
     def test_failed_copy_does_not_advance_or_leave_partial_file(self):
         source = self.image()
         s = Session(self.root)

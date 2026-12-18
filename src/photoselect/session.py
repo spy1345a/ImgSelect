@@ -6,6 +6,17 @@ from threading import Lock
 
 from .scanner import checked_stat, scan
 
+WINDOWS = os.name == "nt"
+
+
+def open_stat(path, stream):
+    # Windows fstat and lstat can report different file IDs and timestamps.
+    # A normal Windows open prevents replacement until the handle is closed,
+    # so use the same non-following path lookup as the pre-copy and undo checks.
+    if WINDOWS:
+        return checked_stat(path)
+    return os.fstat(stream.fileno())
+
 
 def fingerprint(info):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
@@ -33,13 +44,14 @@ def copy_original(source, target):
     # copy2 would reopen the destination for overwrite. Keep exclusive creation
     # and copy its metadata separately instead.
     with output:
-        created = os.fstat(output.fileno())
+        created = open_stat(target, output)
         try:
             with source.open("rb") as original:
-                if not os.path.samestat(before, os.fstat(original.fileno())):
+                if fingerprint(before) != fingerprint(open_stat(source, original)):
                     raise OSError("Source changed during selection.")
                 shutil.copyfileobj(original, output, 256 * 1024)
-                if fingerprint(before) != fingerprint(os.fstat(original.fileno())):
+                if (fingerprint(before) != fingerprint(checked_stat(source))
+                        or output.tell() != before.st_size):
                     raise OSError("Source changed during selection.")
             output.flush()
         except BaseException:
@@ -51,7 +63,7 @@ def copy_original(source, target):
         raise OSError("Destination changed during selection.")
     try:
         shutil.copystat(source, target, follow_symlinks=False)
-        if os.name == "nt" and not before.st_mode & stat.S_IWRITE:
+        if WINDOWS and not before.st_mode & stat.S_IWRITE:
             target.chmod(stat.S_IWRITE)  # Windows cannot unlink read-only copies.
     except OSError:
         pass  # Filesystems differ in metadata support.
