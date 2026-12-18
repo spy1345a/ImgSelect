@@ -1,98 +1,148 @@
 # ImgSelect
 
-Review a folder of photos in your browser. **Select** copies the original into
-`selected_photos/` next to the source files. **Skip** leaves it alone. Both
-advance to the next photo, and **Undo** walks back through your decisions.
+**Review a folder of photos in your browser and keep a copy of your favorites.**
+Go left to skip, right to select, and undo as many decisions as you need.
+Your originals stay exactly where they are.
 
-## Install and run
+ImgSelect runs locally on Linux, macOS, and Windows with Python 3.10 or later.
+After installation, it works offline. No account, uploads, or cloud storage required.
 
-Use Python 3.10 or later on Linux, macOS or Windows. Install the `imgselect`
-package in a virtual environment:
+[Quick start](#quick-start) · [Controls](#review-controls) · [Image formats](#image-formats) · [CLI options](#command-line-options)
+
+## Quick start
+
+Install [ImgSelect from PyPI](https://pypi.org/project/imgselect/) in a Python
+environment, then open a terminal in the folder containing your photos:
 
 ```sh
 python -m pip install imgselect
-# Or install the included wheel:
-python -m pip install dist/imgselect-0.1.1-py3-none-any.whl
-# Or, from the repository root:
-python -m pip install .
-```
-
-```sh
 imgselect
+```
+
+Your default browser opens the first photo. Click **Select** to save a copy or
+**Skip** to move on. If the browser doesn't open, use the local URL printed in
+the terminal. Leave the terminal open while you review.
+
+To review a different folder, pass its path directly. Quote paths with spaces:
+
+```sh
+# Relative to the current directory
 imgselect --dir ./photos
-imgselect --dir /home/user/Pictures
-imgselect --dir "C:\Users\Alex\My Pictures" --port 8080
-imgselect --help
+
+# Linux or macOS
+imgselect --dir "$HOME/Pictures/Summer Trip"
+
+# Windows PowerShell, using a preferred port
+imgselect --dir "C:\Users\Alex\Pictures\Summer Trip" --port 8080
 ```
 
-The default is the current working directory.
-ImgSelect starts on `127.0.0.1:5000` and opens your default browser. If the
-port is busy, it chooses a free one. Use `--port 0` to always pick a free port.
-If no window opens, follow the URL printed in the terminal. Stop with **Ctrl+C**.
+**Choose the folder that directly contains the images.** ImgSelect skips
+subfolders and symbolic links. It scans once at startup and sorts filenames
+naturally, so `photo2.jpg` appears before `photo10.jpg`.
 
-The app uses local files and bundled web assets. No internet connection is
-needed at runtime. To install offline, first download dependencies on a machine
-with the same OS, architecture and Python version:
+## Review controls
 
-```sh
-python -m pip download --only-binary=:all: -d wheels dist/imgselect-0.1.1-py3-none-any.whl
+The preview shows the filename, resolution, and file size. The progress bar
+and counters track how many photos you've reviewed, selected, and skipped.
+
+| Control | Keyboard shortcut | What happens |
+| --- | --- | --- |
+| **Skip** (left) | `←` | Leave the file alone and show the next image. |
+| **Select** (right) | `→` | Copy the original to `selected_photos/` and advance. |
+| **Undo** (bottom center) | `Ctrl+Z` or `Backspace` | Return to the previous image and reverse your last decision. Repeat to go back further. |
+| **Fullscreen** (top right) | `F` | Toggle fullscreen. Press `Esc` to exit. |
+
+After the last photo, the summary shows your totals and the destination path.
+You can still **Undo** from this screen. Press `Ctrl+C` in the terminal to
+stop ImgSelect. Your copies remain on disk; the counters and undo history
+last only for the current session.
+
+## Where your picks go
+
+The first selection creates `selected_photos/` inside the folder you opened.
+For example, if you select `IMG_002.jpg` and skip the other two photos:
+
+```text
+Summer Trip/
+├── IMG_001.jpg
+├── IMG_002.jpg
+├── IMG_003.jpg
+└── selected_photos/
+    └── IMG_002.jpg
 ```
 
-Copy `wheels/` to the offline machine and run
-`python -m pip install --no-index --find-links wheels imgselect`.
+ImgSelect copies the **original file**, even when the preview is resized or
+converted. The filename, extension, and embedded metadata stay intact.
+Filesystem timestamps and permissions are preserved where possible.
 
-## Reviewing
-
-| Control | Shortcut |
+| If… | ImgSelect… |
 | --- | --- |
-| Select | Right arrow |
-| Skip | Left arrow |
-| Undo | Ctrl+Z or Backspace |
-| Toggle fullscreen | F |
-| Exit fullscreen | Escape |
+| An identical file already exists under that name | Counts it as selected without creating a duplicate. Undo leaves the existing file alone. |
+| A different file has the same name | Stops on the current photo so you can resolve the conflict or skip it. Nothing is overwritten. |
+| You undo a selection | Removes only the copy created by that action. |
+| The copy was changed or removed outside ImgSelect | Stops undo and keeps the review counts unchanged. |
 
-ImgSelect scans the folder once, in natural filename order (`2` before `10`).
-It ignores subfolders, including `selected_photos`, and symbolic links. Restart
-to rescan. All tabs share one review; reload a stale tab to catch up. History
-and counts last until the server stops. Copies persist.
+## Image formats
 
-* The first selection creates `selected_photos/`. Copies keep their names,
-  original bytes and embedded metadata. Exclusive creation, chunked copying and
-  `shutil.copystat` preserve filesystem metadata where possible without opening
-  an existing file for overwrite.
-* An identical file with the same name counts as selected without making
-  another copy. Undo leaves it in place. Different content blocks selection;
-  skip the image or resolve the conflict before retrying.
-* Undo checks the identity, size and timestamps of a copy before removing it.
-  A changed or missing copy stops undo without changing the counts. Avoid
-  editing the source and destination folders during a review.
+| Format | Preview support |
+| --- | --- |
+| JPEG, PNG, WebP, GIF, BMP, AVIF, SVG | Displayed directly in the browser where supported. |
+| TIFF and other supported raster formats | Converted on demand using Pillow. |
+| HEIC / HEIF | Install `imgselect[heif]` for `pillow-heif` support. |
+| Camera RAW, including CR2, CR3, NEF, DNG, RAF, and ARW | Install `imgselect[raw]` to read embedded previews with `rawpy`. Availability depends on the camera and file. |
 
-## Formats and memory
-
-JPEG, PNG, WebP, GIF, BMP, AVIF and SVG use the browser where possible.
-SVG is served with a sandbox policy. TIFF and other Pillow formats get
-on-demand previews. For optional formats, install the matching extras from
-this checkout (availability depends on platform and Python version):
+To install both optional format plugins:
 
 ```sh
-python -m pip install ".[heif]"      # HEIC / HEIF via pillow-heif
-python -m pip install ".[raw]"       # camera previews via rawpy / LibRaw
+python -m pip install "imgselect[heif,raw]"
 ```
 
-RAW review uses the embedded thumbnail, when available, for formats including
-CR2, CR3, NEF, DNG, RAF and ARW. The displayed resolution is the embedded
-preview's for RAW and the browser's intrinsic size for SVG. Unsupported,
-missing or corrupt images can be skipped.
+RAW resolution refers to the embedded preview. Converted animations and
+multi-page images show one frame. If a preview is unavailable, you can still
+skip the file and continue reviewing.
 
-The index contains filenames, not decoded images. Only the current preview
-is requested. Large raster previews are reduced to a 3072-pixel longest edge;
-converted animations and multi-page images show a single frame. Raster previews
-are limited to 64 megapixels, 65,535 pixels per side and 512 MiB input;
-SVG files are limited to 4 MiB. Limits apply to previewing, not copying.
-No preview files are written. The browser releases the previous object URL
-on each switch. Memory for a single decode depends on its size and codec.
+### Large collections
+
+ImgSelect indexes filenames and requests one preview at a time. It doesn't
+build a thumbnail library or write temporary previews to disk. In a
+[10,000-image JPEG benchmark](https://github.com/spy1345a/ImgSelect/blob/main/BENCHMARKS.md),
+the server peaked at **43.3 MiB of RAM**. This measurement excludes browser
+memory and uses a cached JPEG; larger images and format conversions can use more.
+
+Large raster previews are resized to a maximum long edge of 3,072 pixels.
+Preview limits are 64 megapixels, 65,535 pixels per side, and 512 MiB per
+raster file, or 4 MiB for SVG. These limits don't change what gets copied.
+
+## Offline installation
+
+On a connected computer with the same operating system, architecture, and
+Python version as the offline computer, download ImgSelect and its dependencies:
+
+```sh
+python -m pip download --only-binary=:all: --dest wheels imgselect
+```
+
+Copy the `wheels/` folder to the offline computer. From its parent directory, run:
+
+```sh
+python -m pip install --no-index --find-links wheels imgselect
+```
+
+## Troubleshooting
+
+- **No images found?** Point `--dir` at the folder containing the files, not
+  its parent. Restart ImgSelect to pick up files added after the scan.
+- **Browser didn't open?** Use the exact `http://127.0.0.1:…` address printed
+  in the terminal. If the preferred port was busy, the actual port will differ.
+- **Review changed in another tab?** All tabs share one session. Reload the
+  page to see the current photo and counts.
+- **Can't save a selection?** Check that you can write to the source folder
+  and `selected_photos/`, and that the destination has enough free space.
 
 ## Development
+
+From the [repository](https://github.com/spy1345a/ImgSelect) root, install
+an editable copy, run the tests, and build a wheel:
 
 ```sh
 python -m pip install -e .
@@ -100,5 +150,17 @@ python -m unittest discover -s tests -v
 python -m pip wheel --no-deps . -w dist
 ```
 
-See [benchmark results and methodology](BENCHMARKS.md). Licensed under
-the [BSD 3-Clause License](LICENSE).
+Licensed under the [BSD 3-Clause License](https://github.com/spy1345a/ImgSelect/blob/main/LICENSE).
+
+## Command-line options
+
+```text
+imgselect [--dir PATH] [--port PORT] [--help] [--version]
+```
+
+| Option | Default | What it does | Example |
+| --- | --- | --- | --- |
+| `--dir PATH` | Current working directory | Review images directly inside an absolute or relative folder path. | `imgselect --dir "./Summer Trip"` |
+| `--port PORT` | `5000` | Request a local port on `127.0.0.1`. Accepts `0`–`65535`. Use `0` to pick a free port automatically. A busy port also triggers automatic selection. | `imgselect --port 8080` |
+| `-h`, `--help` | — | Print usage and all available options, then exit without starting the server. | `imgselect --help` |
+| `--version` | — | Print the installed ImgSelect version and exit without starting the server. | `imgselect --version` |
