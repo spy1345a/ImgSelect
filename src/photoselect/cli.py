@@ -2,6 +2,7 @@ import argparse
 import logging
 import threading
 import webbrowser
+from importlib.metadata import version
 
 from werkzeug.serving import make_server
 
@@ -10,6 +11,7 @@ from .server import create_app
 
 def main():
     parser = argparse.ArgumentParser(description="Review photos locally and copy picks to selected_photos.")
+    parser.add_argument("--version", action="version", version=f"ImgSelect {version('imgselect')}")
     parser.add_argument("--dir", default=".", help="source directory (default: current directory)")
     parser.add_argument("--port", type=int, default=5000, help="preferred port (default: 5000; 0 for automatic)")
     args = parser.parse_args()
@@ -27,6 +29,6 @@ def main():
         server = make_server("127.0.0.1", 0, app)
     with server:
         url = f"http://127.0.0.1:{server.server_port}/"
-        print(f"PhotoSelect: {url} (Ctrl+C to stop)", flush=True)
+        print(f"ImgSelect: {url} (Ctrl+C to stop)", flush=True)
         threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
         server.serve_forever()

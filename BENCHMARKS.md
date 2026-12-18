@@ -37,6 +37,6 @@ varied photographs and slower storage can take longer.
 From the repository root in a fresh virtual environment:
 
 ```sh
-python -m pip install dist/photoselect-1.0.0-py3-none-any.whl psutil
+python -m pip install dist/imgselect-0.1.1-py3-none-any.whl psutil
 python tests/benchmark.py
 ```

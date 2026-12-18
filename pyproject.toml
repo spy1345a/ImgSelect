@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "photoselect"
-version = "1.0.0"
+name = "imgselect"
+version = "0.1.1"
 description = "Review local photos and copy your picks in a browser"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,7 +16,7 @@ heif = ["pillow-heif>=1"]
 raw = ["rawpy>=0.21"]
 
 [project.scripts]
-photoselect = "photoselect.cli:main"
+imgselect = "photoselect.cli:main"
 
 [tool.setuptools.package-data]
 photoselect = ["templates/*.html", "static/*.css", "static/*.js"]

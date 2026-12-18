@@ -1,4 +1,4 @@
-# PhotoSelect
+# ImgSelect
 
 Review a folder of photos in your browser. **Select** copies the original into
 `selected_photos/` next to the source files. **Skip** leaves it alone. Both
@@ -6,25 +6,27 @@ advance to the next photo, and **Undo** walks back through your decisions.
 
 ## Install and run
 
-Use Python 3.10 or later on Linux, macOS or Windows. In a virtual environment,
-install the included wheel or build from this checkout:
+Use Python 3.10 or later on Linux, macOS or Windows. Install the `imgselect`
+package in a virtual environment:
 
 ```sh
-python -m pip install dist/photoselect-1.0.0-py3-none-any.whl
+python -m pip install imgselect
+# Or install the included wheel:
+python -m pip install dist/imgselect-0.1.1-py3-none-any.whl
 # Or, from the repository root:
 python -m pip install .
 ```
 
 ```sh
-photoselect
-photoselect --dir ./photos
-photoselect --dir /home/user/Pictures
-photoselect --dir "C:\Users\Alex\My Pictures" --port 8080
-photoselect --help
+imgselect
+imgselect --dir ./photos
+imgselect --dir /home/user/Pictures
+imgselect --dir "C:\Users\Alex\My Pictures" --port 8080
+imgselect --help
 ```
 
-`python -m photoselect` works too. The default is the current working directory.
-PhotoSelect starts on `127.0.0.1:5000` and opens your default browser. If the
+The default is the current working directory.
+ImgSelect starts on `127.0.0.1:5000` and opens your default browser. If the
 port is busy, it chooses a free one. Use `--port 0` to always pick a free port.
 If no window opens, follow the URL printed in the terminal. Stop with **Ctrl+C**.
 
@@ -33,11 +35,11 @@ needed at runtime. To install offline, first download dependencies on a machine
 with the same OS, architecture and Python version:
 
 ```sh
-python -m pip download --only-binary=:all: -d wheels dist/photoselect-1.0.0-py3-none-any.whl
+python -m pip download --only-binary=:all: -d wheels dist/imgselect-0.1.1-py3-none-any.whl
 ```
 
 Copy `wheels/` to the offline machine and run
-`python -m pip install --no-index --find-links wheels photoselect`.
+`python -m pip install --no-index --find-links wheels imgselect`.
 
 ## Reviewing
 
@@ -49,7 +51,7 @@ Copy `wheels/` to the offline machine and run
 | Toggle fullscreen | F |
 | Exit fullscreen | Escape |
 
-PhotoSelect scans the folder once, in natural filename order (`2` before `10`).
+ImgSelect scans the folder once, in natural filename order (`2` before `10`).
 It ignores subfolders, including `selected_photos`, and symbolic links. Restart
 to rescan. All tabs share one review; reload a stale tab to catch up. History
 and counts last until the server stops. Copies persist.
