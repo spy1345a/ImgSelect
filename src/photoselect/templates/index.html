@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhotoSelect</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body data-state="{{ state|tojson|forceescape }}" data-token="{{ token }}">
+  <header>
+    <strong>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="17" height="16" rx="3"/><path d="M2 7v11a4 4 0 0 0 4 4h12M5 15l5-5 5 5 3-3 4 4"/><circle cx="16.5" cy="7.5" r="1"/></svg>
+      PhotoSelect
+    </strong>
+    <span id="position"></span>
+    <div class="stats">
+      <span>Selected <b id="selected"></b></span>
+      <span>Skipped <b id="skipped"></b></span>
+      <button id="fullscreen" title="Toggle fullscreen (F)" aria-label="Toggle fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+      </button>
+    </div>
+  </header>
+  <progress id="progress" aria-label="Photos reviewed"></progress>
+  <main>
+    <button id="skip" title="Skip (←)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      Skip
+    </button>
+    <section>
+      <img id="photo" alt="" hidden>
+      <div id="message" role="status"></div>
+      <div id="summary" hidden>
+        <h1></h1>
+        <p id="counts"></p>
+        <p>Destination</p>
+        <code id="destination"></code>
+      </div>
+    </section>
+    <button id="select" title="Select (→)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>
+      Select
+    </button>
+    <div class="info" aria-live="polite"><b id="name"></b><span id="details"></span></div>
+    <button id="undo" title="Undo (Ctrl+Z or Backspace)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a7 7 0 0 1 7 7"/></svg>
+      Undo
+    </button>
+    <div id="error" role="alert"></div>
+  </main>
+</body>
+</html>
