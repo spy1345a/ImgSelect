@@ -2,6 +2,7 @@
 
 const el = id => document.getElementById(id);
 const photo = el("photo");
+const video = el("video");
 let state = JSON.parse(document.body.dataset.state);
 let busy = false;
 let lastAction = -Infinity;
@@ -20,10 +21,41 @@ function fileSize(bytes) {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
+function showVideo(url, size) {
+  let converted = false;
+  const message = el("message");
+  video.muted = true;
+  video.onloadedmetadata = () => {
+    // Some browsers accept the audio track but cannot decode the video.
+    if (!video.videoWidth) return video.onerror();
+    el("details").textContent = `${video.videoWidth} × ${video.videoHeight} · ${fileSize(size)}`;
+    message.hidden = true;
+    video.hidden = false;
+  };
+  video.onerror = () => {
+    video.hidden = true;
+    message.hidden = false;
+    if (!converted) {
+      converted = true;
+      video.src = `${url}?convert=1`;
+    } else {
+      message.textContent = "Preview unavailable. You can still skip this file.";
+    }
+  };
+  video.src = url;
+}
+
 async function display() {
   const {name, total, reviewed, selected, skipped, revision, size} = state;
   photo.hidden = true;
   photo.removeAttribute("src");
+  if (video.hasAttribute("src")) {
+    video.onloadedmetadata = video.onerror = null;
+    video.hidden = true;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = null;
   el("selected").textContent = selected;
@@ -36,7 +68,7 @@ async function display() {
   el("summary").hidden = !!name;
   el("message").hidden = !name;
   if (!name) {
-    document.querySelector("h1").textContent = total ? "Review complete" : "No images found";
+    document.querySelector("h1").textContent = total ? "Review complete" : "No images or videos found";
     el("counts").textContent = `${total} total · ${reviewed} reviewed · ${selected} selected · ${skipped} skipped`;
     el("destination").textContent = state.destination;
     return;
@@ -44,6 +76,7 @@ async function display() {
   el("message").textContent = "Loading…";
   try {
     const url = `/preview/${revision}`;
+    if (state.video) return showVideo(url, size);
     let dimensions;
     if (/\.svg$/i.test(name)) {
       // Keep SVGs under the server's sandbox policy, even if opened separately.

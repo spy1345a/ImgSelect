@@ -4,7 +4,7 @@ import stat
 from pathlib import Path
 from threading import Lock
 
-from .scanner import checked_stat, scan
+from .scanner import VIDEO, checked_stat, scan
 
 WINDOWS = os.name == "nt"
 
@@ -104,6 +104,7 @@ class Session:
                 pass
         return dict(revision=self.revision, total=len(self.names), reviewed=len(self.history),
                     selected=self.selected, skipped=len(self.history) - self.selected,
+                    video=bool(path and path.suffix.lower() in VIDEO),
                     name=path.name if path else None, size=size, destination=str(self.destination))
 
     def act(self, action):

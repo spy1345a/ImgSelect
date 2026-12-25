@@ -1,9 +1,12 @@
 import secrets
 
 from flask import Flask, abort, jsonify, render_template, request
+from werkzeug.exceptions import HTTPException
 
 from .image_handler import preview
+from .scanner import VIDEO
 from .session import Session
+from .video_handler import video_preview
 
 
 def create_app(directory="."):
@@ -31,13 +34,17 @@ def create_app(directory="."):
             return render_template("index.html", token=token, state=session.state())
 
     @app.get("/preview/<int:revision>")
-    def image(revision):
+    def media(revision):
         with session.lock:
             if revision != session.revision or not session.current:
                 abort(409)
             try:
                 session.check_root()
+                if session.current.suffix.lower() in VIDEO:
+                    return video_preview(session.current, request.args.get("convert") == "1")
                 return preview(session.current)
+            except HTTPException:
+                raise
             except Exception:
                 # Pillow and optional codecs raise different errors for malformed files.
                 abort(422, "Preview unavailable")

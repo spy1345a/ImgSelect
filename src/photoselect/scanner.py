@@ -4,7 +4,13 @@ import stat
 from pathlib import Path
 
 RAW = set(".arw .cr2 .cr3 .dng .nef .nrw .orf .pef .raf .rw2 .srw .3fr .raw".split())
-FORMATS = RAW | set(
+VIDEO = set(
+    ".mp4 .m4v .mov .qt .webm .mkv .avi .wmv .asf .flv .f4v .ogv .ogm "
+    ".mpg .mpeg .mpe .m1v .m2v .vob .ts .mts .m2ts .m2t .tod .mod .vro "
+    ".3gp .3g2 .3gpp .3gpp2 .mxf .dv .dif .divx .rm .rmvb .amv .mjpg .mjpeg "
+    ".h264 .264 .avc .h265 .265 .hevc .ivf .y4m .wtv .dvr-ms .nut".split()
+)
+FORMATS = VIDEO | RAW | set(
     ".jpg .jpeg .jpe .jfif .png .apng .webp .gif .bmp .tif .tiff "
     ".heif .heic .avif .svg .ico .ppm .pgm .pbm .tga .jp2 .j2k .qoi".split()
 )

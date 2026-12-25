@@ -1,12 +1,14 @@
 import io
 import os
 import re
+import subprocess
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
+from imageio_ffmpeg import get_ffmpeg_exe
 from PIL import Image
 
 from photoselect.scanner import scan
@@ -171,6 +173,34 @@ class ReviewTests(unittest.TestCase):
                 s.act("undo")
         self.assertEqual(s.selected, 1)
         self.assertEqual(s.revision, 1)
+
+    def test_video_ranges_selection_and_undo(self):
+        original = self.root / "2.MP4"
+        original.write_bytes(b"0123456789")
+        self.image("10.jpg")
+        c = self.client()
+        with c.get("/preview/0", headers={"Range": "bytes=2-5"}) as response:
+            self.assertEqual(response.status_code, 206)
+            self.assertEqual(response.mimetype, "video/mp4")
+            self.assertEqual(response.data, b"2345")
+        result = c.post("/action", json=dict(action="select", name="2.MP4", revision=0)).json
+        self.assertEqual(result["name"], "10.jpg")
+        self.assertFalse(result["video"])
+        self.assertEqual((self.dest / original.name).read_bytes(), original.read_bytes())
+        self.assertEqual(c.get("/preview/0").status_code, 409)
+        result = c.post("/action", json=dict(action="undo", name="10.jpg", revision=1)).json
+        self.assertTrue(result["video"])
+        self.assertFalse((self.dest / original.name).exists())
+        self.assertTrue(original.exists())
+
+    def test_video_conversion(self):
+        source = self.root / "clip.avi"
+        subprocess.run([get_ffmpeg_exe(), "-loglevel", "error", "-f", "lavfi",
+                        "-i", "color=size=64x48:duration=0.2", "-c:v", "ffv1", str(source)],
+                       check=True)
+        with self.client().get("/preview/0?convert=1") as response:
+            self.assertEqual(response.mimetype, "video/webm")
+            self.assertTrue(response.data.startswith(b"\x1a\x45\xdf\xa3"))
 
     def test_direct_and_converted_previews(self):
         jpeg = self.image("1.jpg")

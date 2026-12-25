@@ -1,25 +1,25 @@
 # ImgSelect
 
-**Review a folder of photos in your browser and keep a copy of your favorites.**
+**Review a folder of photos and videos in your browser and keep a copy of your favorites.**
 Go left to skip, right to select, and undo as many decisions as you need.
 Your originals stay exactly where they are.
 
 ImgSelect runs locally on Linux, macOS, and Windows with Python 3.10 or later.
 After installation, it works offline. No account, uploads, or cloud storage required.
 
-[Quick start](#quick-start) · [Controls](#review-controls) · [Image formats](#image-formats) · [CLI options](#command-line-options)
+[Quick start](#quick-start) · [Controls](#review-controls) · [Video playback](#video-playback) · [Image formats](#image-formats) · [CLI options](#command-line-options)
 
 ## Quick start
 
 Install [ImgSelect from PyPI](https://pypi.org/project/imgselect/) in a Python
-environment, then open a terminal in the folder containing your photos:
+environment, then open a terminal in the folder containing your photos or videos:
 
 ```sh
 python -m pip install imgselect
 imgselect
 ```
 
-Your default browser opens the first photo. Click **Select** to save a copy or
+Your default browser opens the first file. Click **Select** to save a copy or
 **Skip** to move on. If the browser doesn't open, use the local URL printed in
 the terminal. Leave the terminal open while you review.
 
@@ -36,23 +36,23 @@ imgselect --dir "$HOME/Pictures/Summer Trip"
 imgselect --dir "C:\Users\Alex\Pictures\Summer Trip" --port 8080
 ```
 
-**Choose the folder that directly contains the images.** ImgSelect skips
+**Choose the folder that directly contains the images or videos.** ImgSelect skips
 subfolders and symbolic links. It scans once at startup and sorts filenames
 naturally, so `photo2.jpg` appears before `photo10.jpg`.
 
 ## Review controls
 
 The preview shows the filename, resolution, and file size. The progress bar
-and counters track how many photos you've reviewed, selected, and skipped.
+and counters track how many files you've reviewed, selected, and skipped.
 
 | Control | Keyboard shortcut | What happens |
 | --- | --- | --- |
-| **Skip** (left) | `←` | Leave the file alone and show the next image. |
+| **Skip** (left) | `←` | Leave the file alone and show the next file. |
 | **Select** (right) | `→` | Copy the original to `selected_photos/` and advance. |
-| **Undo** (bottom center) | `Ctrl+Z` or `Backspace` | Return to the previous image and reverse your last decision. Repeat to go back further. |
+| **Undo** (bottom center) | `Ctrl+Z` or `Backspace` | Return to the previous file and reverse your last decision. Repeat to go back further. |
 | **Fullscreen** (top right) | `F` | Toggle fullscreen. Press `Esc` to exit. |
 
-After the last photo, the summary shows your totals and the destination path.
+After the last file, the summary shows your totals and the destination path.
 You can still **Undo** from this screen. Press `Ctrl+C` in the terminal to
 stop ImgSelect. Your copies remain on disk; the counters and undo history
 last only for the current session.
@@ -81,6 +81,18 @@ Filesystem timestamps and permissions are preserved where possible.
 | A different file has the same name | Stops on the current photo so you can resolve the conflict or skip it. Nothing is overwritten. |
 | You undo a selection | Removes only the copy created by that action. |
 | The copy was changed or removed outside ImgSelect | Stops undo and keeps the review counts unchanged. |
+
+## Video playback
+
+Videos start muted, play once, and stop on the last frame until you select
+or skip. Use the player controls to unmute, pause, or replay.
+
+ImgSelect recognizes MP4, MOV, WebM, MKV, AVI, WMV, MTS, and other video
+extensions listed in `src/photoselect/scanner.py`. If the browser can't play
+a file directly, ImgSelect uses FFmpeg (via `imageio-ffmpeg`) to stream a
+WebM preview locally. Converted previews may have limited seeking. Codec
+support varies, and damaged or encrypted files may have no preview.
+Selecting a video always copies the original to `selected_photos/`.
 
 ## Image formats
 
@@ -130,7 +142,7 @@ python -m pip install --no-index --find-links wheels imgselect
 
 ## Troubleshooting
 
-- **No images found?** Point `--dir` at the folder containing the files, not
+- **No images or videos found?** Point `--dir` at the folder containing the files, not
   its parent. Restart ImgSelect to pick up files added after the scan.
 - **Browser didn't open?** Use the exact `http://127.0.0.1:…` address printed
   in the terminal. If the preferred port was busy, the actual port will differ.
@@ -160,7 +172,7 @@ imgselect [--dir PATH] [--port PORT] [--help] [--version]
 
 | Option | Default | What it does | Example |
 | --- | --- | --- | --- |
-| `--dir PATH` | Current working directory | Review images directly inside an absolute or relative folder path. | `imgselect --dir "./Summer Trip"` |
+| `--dir PATH` | Current working directory | Review images and videos directly inside an absolute or relative folder path. | `imgselect --dir "./Summer Trip"` |
 | `--port PORT` | `5000` | Request a local port on `127.0.0.1`. Accepts `0`–`65535`. Use `0` to pick a free port automatically. A busy port also triggers automatic selection. | `imgselect --port 8080` |
 | `-h`, `--help` | — | Print usage and all available options, then exit without starting the server. | `imgselect --help` |
 | `--version` | — | Print the installed ImgSelect version and exit without starting the server. | `imgselect --version` |
